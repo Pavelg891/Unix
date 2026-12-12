@@ -1,0 +1,35 @@
+chmod +x run.sh worker.sh
+
+docker build -t concurrent-files .
+
+docker images
+
+./run.sh 1
+
+docker ps
+
+docker logs --tail 20 worker-1
+
+docker run --rm \
+    --entrypoint /bin/sh \
+    --mount source=concurrent-data,target=/shared \
+    concurrent-files \
+    -c 'ls -la /shared'
+
+docker ps -q --filter "name=worker-" | xargs -r docker stop
+
+./run.sh 10
+
+docker ps
+
+docker logs --tail 20 worker-5
+
+docker ps -q --filter "name=worker-" | xargs -r docker stop
+
+./run.sh 50
+
+docker ps
+
+docker ps -q --filter "name=worker-" | xargs -r docker stop
+
+docker volume rm concurrent-data
